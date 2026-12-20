@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#281529">
+<title>Чемодан на двоих</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 35%,#653048aa,transparent 71%),repeating-linear-gradient(45deg,#ffb89208 0 1px,transparent 1px 21px),repeating-linear-gradient(-45deg,#ffb89208 0 1px,transparent 1px 21px),#201326;color:#ffe4b2;font:600 16px system-ui;display:grid;place-items:center;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0}
+canvas{position:absolute;display:block;touch-action:none;outline:none;box-shadow:0 6px 55px #130a1aa8}
+#loading{position:absolute;inset:0;background:#291831;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:1.5rem}
+img{width:min(36vw,142px);height:auto}
+progress{accent-color:#ffc362;width:min(224px,72vw);height:10px}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<main><canvas id="canvas" tabindex="0" aria-label="Чемодан на двоих"></canvas>
+<div id="loading"><img src="index.icon.png" alt=""><span>Собираем багаж…</span><progress></progress></div></main>
+<script src="vk-bridge.min.js"></script>
+<script src="ads.js"></script>
+<script>
+const originalFetch = window.fetch.bind(window);
+window.fetch = async (input, ...args) => {
+ const url = typeof input === 'string' ? input : input.url;
+ const match = url && url.match(/(?:^|\/)index\.(wasm|pck)(?:\?.*)?$/);
+ if (!match) return originalFetch(input,...args);
+ const wasm = match[1] === 'wasm';
+ const count = wasm ? 8 : 5;
+ const parts = await Promise.all(Array.from({length:count}, (_,i) =>
+   originalFetch('game-'+match[1]+'-'+String(i).padStart(2,'0')).then(r => {
+     if (!r.ok) throw Error('Game part unavailable');
+     return r.arrayBuffer();
+   })));
+ return new Response(new Blob(parts), {headers:{'Content-Type':wasm?'application/wasm':'application/octet-stream'}});
+};
+</script>
+<script src="index.js"></script>
+<script>
+const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17012868,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const canvas=document.querySelector("canvas");
+const loading=document.querySelector("#loading");
+const progress=loading.querySelector("progress");
+function resize(){
+ const parent=canvas.parentElement;
+ const factor=Math.min(parent.clientWidth/450,parent.clientHeight/840);
+ const dpr=Math.min(window.devicePixelRatio || 1,2.5);
+ canvas.style.width=450*factor+"px";
+ canvas.style.height=840*factor+"px";
+ const w=Math.round(450*factor*dpr), h=Math.round(840*factor*dpr);
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h;
+}
+resize();
+new ResizeObserver(resize).observe(canvas.parentElement);
+const engine=new Engine({...config,canvasResizePolicy:0});
+if(Engine.getMissingFeatures({threads:false}).length){
+ loading.textContent="Для игры нужен браузер с поддержкой WebGL 2 и WebAssembly.";
+}else{
+ engine.startGame({canvas,onProgress:(loaded,total)=>{
+  if(total>0){progress.max=total;progress.value=loaded;}
+ }}).then(()=>{resize();loading.remove();canvas.focus()}).catch(err=>{
+  loading.textContent="Не удалось загрузить игру. Обнови страницу.";
+  console.error(err);
+ });
+}
+</script>
+</body></html>
+
