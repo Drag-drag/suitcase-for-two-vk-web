@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#281529">
+<meta name="game-version" content="0.7.0">
 <title>Чемодан на двоих</title>
 <style>
 *{box-sizing:border-box}
@@ -21,9 +22,10 @@ progress{accent-color:#ffc362;width:min(224px,72vw);height:10px}
 </head>
 <body>
 <main><canvas id="canvas" tabindex="0" aria-label="Чемодан на двоих"></canvas>
-<div id="loading"><img src="index.icon.png" alt=""><span>Собираем багаж…</span><progress></progress></div></main>
-<script src="vk-bridge.min.js"></script>
-<script src="ads.js"></script>
+<div id="loading"><img src="icon-070.png" alt=""><span>Собираем багаж…</span><progress></progress></div></main>
+<script src="vendor/vk-bridge.min.js"></script>
+<script src="platform-070.js"></script>
+<script src="ads-070.js"></script>
 <script>
 const originalFetch = window.fetch.bind(window);
 window.fetch = async (input, ...args) => {
@@ -32,8 +34,9 @@ window.fetch = async (input, ...args) => {
  if (!match) return originalFetch(input,...args);
  const wasm = match[1] === 'wasm';
  const count = wasm ? 8 : 5;
+ const prefix = wasm ? 'game-wasm-' : 'game-pck-070-';
  const parts = await Promise.all(Array.from({length:count}, (_,i) =>
-   originalFetch('game-'+match[1]+'-'+String(i).padStart(2,'0')).then(r => {
+   originalFetch(prefix+String(i).padStart(2,'0')).then(r => {
      if (!r.ok) throw Error('Game part unavailable');
      return r.arrayBuffer();
    })));
@@ -42,7 +45,7 @@ window.fetch = async (input, ...args) => {
 </script>
 <script src="index.js"></script>
 <script>
-const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17012868,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17148056,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const canvas=document.querySelector("canvas");
 const loading=document.querySelector("#loading");
 const progress=loading.querySelector("progress");
